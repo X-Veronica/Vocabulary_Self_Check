@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>26-27T1 CEI Final Practice</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles to enhance Tailwind defaults and ensure responsiveness */
+        body {
+            font-family: 'Inter', sans-serif; /* Using Inter font */
+            background-color: #f8f8f8; /* Light background */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Styles for the modal backdrop */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6); /* Semi-transparent dark overlay */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000; /* Ensure it's on top */
+            backdrop-filter: blur(5px); /* Add a blur effect */
+        }
+
+        /* Styles for the modal content */
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px; /* Rounded corners for the modal */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2); /* Soft shadow */
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            animation: fadeIn 0.3s ease-out; /* Simple fade-in animation */
+        }
+
+        /* Fade-in animation for modal */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="selection:bg-blue-200">
+    <div class="bg-white p-6 md:p-10 rounded-xl shadow-lg w-full max-w-4xl space-y-6">
+        <div class="text-center space-y-4">
+            <h1 id="dateHeading" class="text-3xl md:text-4xl font-extrabold text-gray-800"></h1>
+            <div id="timer" class="text-4xl font-bold text-blue-600">04:00</div>
+        </div>
+
+        <div class="flex flex-col md:flex-row justify-between gap-6">
+            <div class="column flex-1 bg-yellow-50 p-4 rounded-lg shadow-md min-h-[300px] md:min-h-[500px] border border-yellow-200 overflow-auto" id="wordColumn">
+            </div>
+            <div class="column flex-1 bg-blue-50 p-4 rounded-lg shadow-md min-h-[300px] md:min-h-[500px] border border-blue-200 overflow-auto" id="definitionColumn">
+            </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row justify-center gap-4 mt-6">
+            <button id="submitButton" onclick="submitQuiz()"
+                    class="px-8 py-4 bg-gray-300 text-gray-700 font-semibold rounded-lg shadow-md transition-all duration-300 ease-in-out
+                           hover:bg-green-600 hover:text-white focus:outline-none focus:ring-4 focus:ring-green-300 text-lg cursor-not-allowed"
+                    disabled>
+                Submit Quiz
+            </button>
+            <button id="resetButton" onclick="resetQuiz()"
+                    class="px-8 py-4 bg-red-400 text-white font-semibold rounded-lg shadow-md transition-all duration-300 ease-in-out
+                           hover:bg-red-600 focus:outline-none focus:ring-4 focus:ring-red-300 text-lg">
+                Reset Quiz
+            </button>
+        </div>
+    </div>
+
+    <div id="customModal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <h2 id="modalTitle" class="text-2xl font-bold mb-4 text-gray-800"></h2>
+            <div id="modalMessage" class="text-base text-gray-700 leading-relaxed mb-6 text-left"></div> 
+            <button onclick="closeModal()"
+                    class="px-6 py-3 bg-blue-500 text-white font-semibold rounded-lg shadow-md transition-all duration-300 ease-in-out
+                           hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-300 text-lg">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <script>
+    // Vocabulary data for the quiz (updated from Excel)
+    const vocabulary = [
+        { "word": "free of charge", "definition": "phr. 免费" },
+        { "word": "essential", "definition": "adj. 必不可少的，至关重要的" },
+        { "word": "alcohol", "definition": "n. 酒精，酒" },
+        { "word": "neuron", "definition": "n. 神经元" },
+        { "word": "visual", "definition": "adj. 视觉的；n. 视觉材料" },
+        { "word": "supplement", "definition": "n. 补充剂；v. 补充" },
+        { "word": "toast", "definition": "n. 吐司，烤面包片" },
+        { "word": "upload", "definition": "v. 上传" },
+        { "word": "censorship", "definition": "n. 审查制度" },
+        { "word": "alluring", "definition": "adj. 诱人的，吸引人的" },
+        { "word": "track", "definition": "n. 跑道；小径" },
+        { "word": "propaganda", "definition": "n. 宣传（尤指政治宣传）" },
+        { "word": "badminton", "definition": "n. 羽毛球" },
+        { "word": "forecast", "definition": "v./n. 预测，预报" },
+        { "word": "handicapped", "definition": "adj. 残疾的" },
+        { "word": "tutor", "definition": "n. 导师，家庭教师；v. 辅导" },
+        { "word": "sandwich", "definition": "n. 三明治" },
+        { "word": "vacuum", "definition": "n. 真空；v. 吸尘" },
+        { "word": "gravity", "definition": "n. 重力，引力" },
+        { "word": "strategic", "definition": "adj. 战略的，策略的" },
+        { "word": "integrate", "definition": "v. （使）融合，整合" },
+        { "word": "controversy", "definition": "n. 争议，争论" },
+        { "word": "retail", "definition": "n./v. 零售" },
+        { "word": "innate", "definition": "adj. 天生的，固有的" },
+        { "word": "nutrient", "definition": "n. 营养素，养分" },
+        { "word": "triumph", "definition": "n./v. 胜利，成功" },
+        { "word": "molecule", "definition": "n. 分子" },
+        { "word": "circuit", "definition": "n. 电路" },
+        { "word": "account for", "definition": "占（比例）；解释，说明" },
+        { "word": "ornament", "definition": "n. 装饰品；v. 装饰" },
+        { "word": "overdue", "definition": "adj. 逾期的" },
+        { "word": "psychology", "definition": "n. 心理学" },
+        { "word": "noted", "definition": "adj. 著名的（be noted for）" },
+        { "word": "platform", "definition": "n. 平台；站台" },
+        { "word": "morality", "definition": "n. 道德" },
+        { "word": "drainage", "definition": "n. 排水（系统）" },
+        { "word": "object to", "definition": "反对" },
+        { "word": "quote", "definition": "v./n. 引用；报价" },
+        { "word": "preserved", "definition": "adj. 腌制的，保藏的" },
+        { "word": "motion", "definition": "n. 运动" },
+        { "word": "approach", "definition": "n. 方法；v. 接近" },
+        { "word": "modify", "definition": "v. 修改，调整" },
+        { "word": "mature", "definition": "adj. 成熟的；v. 成熟" },
+        { "word": "pyjamas", "definition": "n. 睡衣裤" },
+        { "word": "trademark", "definition": "n. 商标" },
+        { "word": "muscle", "definition": "n. 肌肉" },
+        { "word": "rug", "definition": "n. 小块地毯" },
+        { "word": "protein", "definition": "n. 蛋白质" },
+        { "word": "vision", "definition": "n. 视力；视野；设想" },
+        { "word": "currently", "definition": "adv. 目前，当前" },
+        { "word": "fence", "definition": "n. 栅栏，篱笆" },
+        { "word": "promise", "definition": "v./n. 承诺，保证" },
+        { "word": "poverty", "definition": "n. 贫穷，贫困" },
+        { "word": "privacy", "definition": "n. 隐私" },
+        { "word": "characteristic", "definition": "n./adj. 特征，特点；特有的" },
+        { "word": "sprint", "definition": "n./v. 短跑，冲刺" },
+        { "word": "beneficial", "definition": "adj. 有益的" },
+        { "word": "disorder", "definition": "n. （身心）失调，疾病；混乱" },
+        { "word": "immerse", "definition": "v. 使沉浸，使专心" },
+        { "word": "consensus", "definition": "n. 共识，一致意见" },
+        { "word": "scale", "definition": "n. 规模；等级；秤" },
+        { "word": "broadcast", "definition": "v. 广播，播送" },
+        { "word": "conductor", "definition": "n. 导体；（乐队/乐团）指挥" },
+        { "word": "anonymity", "definition": "n. 匿名状态" },
+        { "word": "global", "definition": "adj. 全球的" },
+        { "word": "outdated", "definition": "adj. 过时的" },
+        { "word": "bitter", "definition": "adj. 苦的；痛苦的" },
+        { "word": "carpet", "definition": "n. 地毯" },
+        { "word": "journal", "definition": "n. 期刊；（个人）日记" },
+        { "word": "laptop", "definition": "n. 笔记本电脑" },
+        { "word": "dynamics", "definition": "n. 动力学；互动机制" },
+        { "word": "therapy", "definition": "n. 治疗，疗法" },
+        { "word": "pharmacy", "definition": "n. 药房；药学" },
+        { "word": "household", "definition": "n. 家庭；adj. 家用的" },
+        { "word": "closure", "definition": "n. 关闭，停业；结束" },
+        { "word": "adolescence", "definition": "n. 青春期" },
+        { "word": "fiction", "definition": "n. 小说，虚构作品" },
+        { "word": "graphic", "definition": "adj. 生动的；图示的" },
+        { "word": "flexible", "definition": "adj. 灵活的" },
+        { "word": "engage", "definition": "v. 从事，参与（engage in）；订婚" },
+        { "word": "Vitamin", "definition": "n. 维生素" },
+        { "word": "wardrobe", "definition": "n. 衣柜" },
+        { "word": "preserve", "definition": "v. 保护，保存" },
+        { "word": "aim for", "definition": "phr. 力求达到，瞄准" },
+        { "word": "innovation", "definition": "n. 创新，革新" },
+        { "word": "enlighten", "definition": "v. 启发，开导" },
+        { "word": "victory", "definition": "n. 胜利" },
+        { "word": "aesthetics", "definition": "n. 美学" },
+        { "word": "speed up", "definition": "phr. 加速" },
+        { "word": "stimulate", "definition": "v. 刺激，激励" },
+        { "word": "cushion", "definition": "n. 坐垫，靠垫" },
+        { "word": "reveal", "definition": "v. 揭露，揭示" },
+        { "word": "waterproof", "definition": "adj. 防水的" },
+        { "word": "addiction", "definition": "n. 上瘾，瘾" },
+        { "word": "authority", "definition": "n. 权威；当局" },
+        { "word": "genetics", "definition": "n. 遗传学" },
+        { "word": "issue", "definition": "n. 问题；议题；期（号）" },
+        { "word": "aspiration", "definition": "n. 志向，抱负" },
+        { "word": "hygienic", "definition": "adj. 卫生的，清洁的" },
+        { "word": "mutual", "definition": "adj. 相互的，共同的" },
+        { "word": "grant", "definition": "v./n. 拨款，授予；补助金" },
+        { "word": "extraordinary", "definition": "adj. 非凡的，卓越的" },
+        { "word": "access", "definition": "n. 获取/使用的机会（access to）；v. 获取" },
+        { "word": "win out", "definition": "phr. 最终胜出，占上风" },
+        { "word": "cater to", "definition": "满足……的需要，迎合" },
+        { "word": "balcony", "definition": "n. 阳台" },
+        { "word": "perseverance", "definition": "n. 毅力，坚持不懈" },
+        { "word": "chemical", "definition": "adj./n. 化学的；化学品" },
+        { "word": "guidance", "definition": "n. 指导" },
+        { "word": "respond", "definition": "v. 回应，回答" },
+        { "word": "compound", "definition": "n./adj. 化合物；复合的" },
+        { "word": "interrupt", "definition": "v. 打断，插嘴" },
+        { "word": "substitute", "definition": "n. 替代品；v. 替代" },
+        { "word": "mineral water", "definition": "n. 矿泉水" },
+        { "word": "flour", "definition": "n. 面粉" },
+        { "word": "reference", "definition": "n. 参考；推荐信" },
+        { "word": "take…for granted", "definition": "phr. 认为……理所当然" },
+        { "word": "apply..to..", "definition": "把……应用于……" },
+        { "word": "inspiration", "definition": "n. 灵感；鼓舞" },
+        { "word": "amateur", "definition": "adj. 业余的；n. 业余爱好者" },
+        { "word": "adverse", "definition": "adj. 不利的，有害的" },
+        { "word": "mainstream", "definition": "n./adj. 主流（的）" },
+        { "word": "longevity", "definition": "n. 长寿" },
+        { "word": "facilitate", "definition": "v. 促进，使便利" },
+        { "word": "custodian", "definition": "n. 管理员，看管人" },
+        { "word": "neutral", "definition": "adj. 中立的；中性的" },
+        { "word": "agency", "definition": "n. 代理机构；政府部门" },
+        { "word": "affluent", "definition": "adj. 富裕的" },
+        { "word": "exhausted", "definition": "adj. 筋疲力尽的" },
+        { "word": "friction", "definition": "n. 摩擦力" },
+        { "word": "dairy products", "definition": "n. 乳制品" },
+        { "word": "catalogue", "definition": "n. 目录（册）" },
+        { "word": "curtain", "definition": "n. 窗帘" },
+        { "word": "athlete", "definition": "n. 运动员" },
+        { "word": "release", "definition": "v./n. 发布；释放" },
+        { "word": "be addicted to", "definition": "phr. 对……上瘾" },
+        { "word": "trick", "definition": "n./v. 诡计，花招；欺骗" },
+        { "word": "constant", "definition": "adj. 持续的；不变的" },
+        { "word": "receptionist", "definition": "n. 接待员" },
+        { "word": "fibre", "definition": "n. 纤维（素）" },
+        { "word": "volunteer", "definition": "v./n. 自愿（做）；志愿者" },
+        { "word": "atom", "definition": "n. 原子" },
+        { "word": "stadium", "definition": "n. 体育场" },
+        { "word": "reinforce", "definition": "v. 强化，加强" },
+        { "word": "nurture", "definition": "v. 培养，养育" },
+        { "word": "promote", "definition": "v. 促进；推广；晋升" },
+        { "word": "publicity", "definition": "n. 公众关注；宣传" },
+        { "word": "accompany", "definition": "v. 陪伴，伴随" },
+        { "word": "distract", "definition": "v. 分散（注意力），使分心" },
+        { "word": "sponsor", "definition": "v./n. 赞助；赞助商" },
+        { "word": "cabin", "definition": "n. 小木屋；（船）舱" },
+        { "word": "Sanitary", "definition": "adj. 卫生的" },
+        { "word": "candidate", "definition": "n. 候选人；报考者" },
+        { "word": "champion", "definition": "n. 冠军" },
+        { "word": "insurance", "definition": "n. 保险" },
+        { "word": "ideal", "definition": "adj. 理想的" },
+        { "word": "vocational", "definition": "adj. 职业的" },
+        { "word": "reservation", "definition": "n. 预订；保留意见" },
+        { "word": "psychiatry", "definition": "n. 精神病学" },
+        { "word": "prejudice", "definition": "n. 偏见" },
+        { "word": "extracurricular", "definition": "adj. 课外的" },
+        { "word": "snack", "definition": "n. 小吃，零食" },
+        { "word": "digital", "definition": "adj. 数字的，数码的" },
+        { "word": "volume", "definition": "n. 卷，册；音量；体积" },
+        { "word": "advanced", "definition": "adj. 先进的；高级的" },
+        { "word": "audience", "definition": "n. 观众，听众" },
+        { "word": "discipline", "definition": "n. 纪律；学科；v. 训练" },
+        { "word": "aerobic", "definition": "adj. 有氧的" },
+        { "word": "podcast", "definition": "n. 播客" },
+        { "word": "cosmetics", "definition": "n. 化妆品" },
+        { "word": "facility", "definition": "n. 设施，设备" },
+        { "word": "element", "definition": "n. 元素；要素" },
+        { "word": "sink", "definition": "n. 水槽；v. 下沉" },
+        { "word": "proportion", "definition": "n. 比例；部分" },
+        { "word": "subscription", "definition": "n. 订阅；订阅费" },
+        { "word": "promising", "definition": "adj. 有希望的，有前途的" },
+        { "word": "motivation", "definition": "n. 动力，积极性" },
+        { "word": "recreation", "definition": "n. 娱乐，消遣" },
+        { "word": "ambition", "definition": "n. 抱负，雄心" },
+        { "word": "optimistic", "definition": "adj. 乐观的" },
+        { "word": "consumer", "definition": "n. 消费者" },
+        { "word": "advertisement", "definition": "n. 广告" },
+        { "word": "additive", "definition": "n. 添加剂" },
+        { "word": "abstract", "definition": "adj. 抽象的；n. 摘要" },
+        { "word": "brand", "definition": "n. 品牌" },
+        { "word": "virus", "definition": "n. 病毒" },
+        { "word": "admission", "definition": "n. 录取，入学；承认" },
+        { "word": "appliance", "definition": "n. （家用）电器" },
+        { "word": "annually", "definition": "adv. 每年，一年一度" },
+        { "word": "polish", "definition": "v. 擦亮，抛光；润色（文章）" },
+        { "word": "concept", "definition": "n. 概念" },
+        { "word": "distinguished", "definition": "adj. 杰出的，卓越的" },
+        { "word": "organic", "definition": "adj. 有机的" },
+        { "word": "radical", "definition": "adj. 激进的；根本的" },
+        { "word": "nutritious", "definition": "adj. 营养丰富的" },
+        { "word": "interactive", "definition": "adj. 互动的，交互式的" },
+        { "word": "comfort", "definition": "n. 舒适；v. 安慰" },
+        { "word": "mansion", "definition": "n. 豪宅，大厦" },
+        { "word": "anatomy", "definition": "n. 解剖学" },
+        { "word": "psychological", "definition": "adj. 心理的" },
+        { "word": "sour", "definition": "adj. 酸的；发酵变酸的" }
+    ];
+
+    let selectedWord = null; 
+    let matchedPairs = new Map(); 
+    let quizStartTime; 
+    let quizEndTime; 
+    let timerInterval; 
+    const totalWords = 10; // 每次测验的单词量
+    const totalTime = 120; // 测验总时间为 2 分钟 (120 秒)
+    let remainingTime = totalTime; 
+    let quizActive = false; 
+    let wordsInCurrentQuiz = []; 
+
+    // Function to initialize or reset the quiz
+    function initQuiz() {
+        // Clear existing elements
+        document.getElementById('wordColumn').innerHTML = '';
+        document.getElementById('definitionColumn').innerHTML = '';
+        matchedPairs.clear();
+        selectedWord = null;
+        wordsInCurrentQuiz = []; 
+        document.getElementById('submitButton').classList.remove('bg-green-500', 'hover:bg-green-600', 'text-white');
+        document.getElementById('submitButton').classList.add('bg-gray-300', 'text-gray-700');
+        document.getElementById('submitButton').disabled = true; // Disable submit button initially
+
+        // Set current date heading
+        document.getElementById('dateHeading').textContent = '26-27T1 CEI Final Practice';
+
+        // Randomly select 10 words and their definitions
+        const selectedWordsData = shuffleArray(vocabulary).slice(0, totalWords); // 使用 totalWords 常量
+        wordsInCurrentQuiz = selectedWordsData; 
+        const correctDefinitionsData = selectedWordsData.map(item => item.definition);
+
+        // Randomly select 0 distractor definitions (as per your previous instruction)
+        const extraDefinitionsData = shuffleArray(vocabulary)
+            .filter(item => !correctDefinitionsData.includes(item.definition)) 
+            .slice(0, 0)
+            .map(item => item.definition);
+
+        // Combine all definitions (10 correct + 0 distractors) and shuffle them
+        const allDefinitions = shuffleArray([...correctDefinitionsData, ...extraDefinitionsData]);
+
+        // Display words in the word column
+        selectedWordsData.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'word p-3 mb-2 rounded-lg cursor-pointer transition-all duration-200 ease-in-out ' +
+                                 'bg-yellow-200 hover:bg-yellow-300 shadow-sm border border-yellow-300';
+            div.textContent = item.word;
+            div.dataset.definition = item.definition; // Store correct definition for checking
+            div.addEventListener('click', handleWordClick);
+            div.addEventListener('dblclick', handleWordDoubleClick);
+            document.getElementById('wordColumn').appendChild(div);
+        });
+
+        // Display definitions in the definition column
+        allDefinitions.forEach(definition => {
+            const div = document.createElement('div');
+            div.className = 'definition p-3 mb-2 rounded-lg cursor-pointer transition-all duration-200 ease-in-out ' +
+                                 'bg-blue-200 hover:bg-blue-300 shadow-sm border border-blue-300';
+            div.textContent = definition;
+            div.addEventListener('click', handleDefinitionClick);
+            div.addEventListener('dblclick', handleDefinitionDoubleClick); // Double-click handler for definitions
+            document.getElementById('definitionColumn').appendChild(div);
+        });
+
+        // Start the timer
+        startTimer();
+        quizActive = true;
+    }
+
+    // Handles click on a word element
+    function handleWordClick(e) {
+        if (!quizActive) return; 
+        const word = e.target;
+        if (word.classList.contains('bg-pink-300')) return;
+
+        if (selectedWord) {
+            selectedWord.classList.remove('bg-green-400', 'border-green-500'); 
+            selectedWord.classList.add('bg-yellow-200', 'border-yellow-300'); 
+        }
+        
+        selectedWord = word;
+        selectedWord.classList.add('bg-green-400', 'border-green-500'); 
+        selectedWord.classList.remove('bg-yellow-200', 'border-yellow-300'); 
+    }
+
+    // Handles double-click on a word element (for unmatching/deselecting)
+    function handleWordDoubleClick(e) {
+        if (!quizActive) return; 
+        e.preventDefault();
+        const word = e.target;
+        unmatchElement(word, 'word');
+    }
+
+    // Handles double-click on a definition element (for unmatching)
+    function handleDefinitionDoubleClick(e) {
+        if (!quizActive) return; 
+        e.preventDefault();
+        const definition = e.target;
+        unmatchElement(definition, 'definition');
+    }
+
+    // Helper function to unmatch an element (word or definition)
+    function unmatchElement(element, type) {
+        if (type === 'word' && element.classList.contains('bg-pink-300')) {
+            const definition = matchedPairs.get(element);
+            if (definition) {
+                definition.classList.remove('bg-pink-300', 'border-pink-400', 'cursor-default');
+                definition.classList.add('bg-blue-200', 'hover:bg-blue-300', 'border-blue-300', 'cursor-pointer');
+                matchedPairs.delete(element);
+            }
+            // Restore word style
+            element.classList.remove('bg-pink-300', 'border-pink-400', 'cursor-default', 'bg-green-400', 'border-green-500');
+            element.classList.add('bg-yellow-200', 'hover:bg-yellow-300', 'border-yellow-300', 'cursor-pointer');
+            selectedWord = null; // Clear selected word
+        } else if (type === 'definition' && element.classList.contains('bg-pink-300')) {
+            let wordToRemove = null;
+            for (const [word, definition] of matchedPairs.entries()) {
+                if (definition === element) {
+                    wordToRemove = word;
+                    break;
+                }
+            }
+            if (wordToRemove) {
+                // Restore word style
+                wordToRemove.classList.remove('bg-pink-300', 'border-pink-400', 'cursor-default', 'bg-green-400', 'border-green-500');
+                wordToRemove.classList.add('bg-yellow-200', 'hover:bg-yellow-300', 'border-yellow-300', 'cursor-pointer');
+                matchedPairs.delete(wordToRemove);
+            }
+            // Restore definition style
+            element.classList.remove('bg-pink-300', 'border-pink-400', 'cursor-default');
+            element.classList.add('bg-blue-200', 'hover:bg-blue-300', 'border-blue-300', 'cursor-pointer');
+            selectedWord = null; // Clear selected word
+        } else if (type === 'word') {
+            // If not matched, deselect the word (remove green highlight)
+            element.classList.remove('bg-green-400', 'border-green-500');
+            element.classList.add('bg-yellow-200', 'border-yellow-300');
+            selectedWord = null;
+        }
+        checkCompletion(); 
+    }
+
+    // Handles click on a definition element
+    function handleDefinitionClick(e) {
+        if (!quizActive) return; 
+        const definition = e.target;
+        if (definition.classList.contains('bg-pink-300')) return;
+
+        if (selectedWord) {
+            selectedWord.classList.remove('bg-green-400', 'border-green-500');
+
+            // Apply 'matched' styling to both word and definition
+            selectedWord.classList.add('bg-pink-300', 'border-pink-400', 'cursor-default');
+            definition.classList.add('bg-pink-300', 'border-pink-400', 'cursor-default');
+            
+            // Remove hover effects for matched items
+            selectedWord.classList.remove('hover:bg-yellow-300');
+            definition.classList.remove('hover:bg-blue-300');
+
+            // Store the matched pair
+            matchedPairs.set(selectedWord, definition);
+            selectedWord = null; // Clear selected word
+        }
+        checkCompletion(); 
+    }
+
+    // Checks if all words have been matched and updates submit button state
+    function checkCompletion() {
+        const words = document.querySelectorAll('#wordColumn .word');
+        const allWordsMatched = Array.from(words).every(word => word.classList.contains('bg-pink-300'));
+        const submitButton = document.getElementById('submitButton');
+
+        if (allWordsMatched && quizActive) {
+            submitButton.classList.remove('bg-gray-300', 'text-gray-700', 'cursor-not-allowed');
+            submitButton.classList.add('bg-green-500', 'hover:bg-green-600', 'text-white', 'cursor-pointer');
+            submitButton.disabled = false;
+        } else {
+            submitButton.classList.add('bg-gray-300', 'text-gray-700', 'cursor-not-allowed');
+            submitButton.classList.remove('bg-green-500', 'hover:bg-green-600', 'text-white');
+            submitButton.disabled = true;
+        }
+    }
+
+    // Handles quiz submission
+    function submitQuiz() {
+        if (!quizActive) return; 
+
+        // Stop the timer
+        clearInterval(timerInterval);
+        quizEndTime = new Date();
+        quizActive = false; // Deactivate quiz
+        document.getElementById('submitButton').disabled = true; // Also disable button on submission
+
+        // Calculate time
+        let timeDiffSeconds;
+        if (quizStartTime) {
+            timeDiffSeconds = Math.floor((quizEndTime - quizStartTime) / 1000); 
+        } else {
+            timeDiffSeconds = totalTime - remainingTime;
+        }
+        
+        const minutes = Math.floor(timeDiffSeconds / 60);
+        const seconds = Math.floor(timeDiffSeconds % 60); 
+
+        let correctCount = 0;
+        let totalWordsInQuiz = 0; 
+        let incorrectAnswersList = "";
+
+        document.querySelectorAll('#wordColumn .word').forEach(wordElement => {
+            totalWordsInQuiz++;
+            const correctDefinition = wordElement.dataset.definition;
+            let isCorrect = false;
+
+            // Check if this word was matched and if the match is correct
+            if (matchedPairs.has(wordElement)) {
+                const matchedDefinitionElement = matchedPairs.get(wordElement);
+                if (matchedDefinitionElement.textContent === correctDefinition) {
+                    correctCount++;
+                    isCorrect = true;
+                }
+            } 
+            
+            // If the answer is INCORRECT (or unmatched), add it to the list of incorrect answers
+            if (!isCorrect) {
+                // Find the original word object from the full list (to get word and correct definition)
+                const wordObj = wordsInCurrentQuiz.find(item => item.word === wordElement.textContent);
+                if (wordObj) {
+                    // Format: "Word should be matched with Definition"
+                    incorrectAnswersList += `${wordObj.word} should be matched with ${wordObj.definition}\n`;
+                }
+            }
+        });
+
+        // Calculate accuracy
+        const accuracy = (correctCount / totalWordsInQuiz) * 100;
+
+        const pageTitle = document.getElementById('dateHeading').textContent; 
+        const submitTime = quizEndTime.toLocaleTimeString('en-US', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/, /g, ' ').replace(/\//g, '-');
+        
+        // Determine the message for incorrect answers section
+        let incorrectMessage;
+        if (incorrectAnswersList) {
+            incorrectMessage = `
+---
+
+<h3>Incorrect Matches & Correct Answers (错题与正确匹配):</h3>
+${incorrectAnswersList}
+            `;
+        } else {
+            incorrectMessage = `
+---
+
+<h3>Incorrect Matches: 🥳 All correct! (错题: 🥳 全部正确!)</h3>
+            `;
+        }
+
+        // Construct the result message for the modal
+        let resultMessage = `
+Page Title: ${pageTitle}
+Submission Time: ${submitTime}
+Completion Time: ${timeDiffSeconds}s (${minutes}m ${seconds}s)
+Correct Matches: ${correctCount}/${totalWordsInQuiz}
+Accuracy: ${accuracy.toFixed(2)}%
+${incorrectMessage}
+        `;
+
+        showMessage('Quiz Results (测验结果)', resultMessage);
+    } 
+
+    // Starts the countdown timer
+    function startTimer() {
+        clearInterval(timerInterval); 
+        remainingTime = totalTime; 
+        updateTimerDisplay(); 
+        quizStartTime = new Date(); 
+        
+        timerInterval = setInterval(() => {
+            remainingTime--;
+            updateTimerDisplay();
+
+            if (remainingTime <= 0) {
+                clearInterval(timerInterval);
+                showMessage('Time\'s Up!', 'Your time has run out. The quiz has been automatically submitted.');
+                // Use a slight delay to ensure modal shows before submitQuiz runs
+                setTimeout(submitQuiz, 100); 
+            }
+        }, 1000);
+    }
+
+    // Updates the timer display
+    function updateTimerDisplay() {
+        const minutes = Math.floor(remainingTime / 60);
+        const seconds = remainingTime % 60;
+        document.getElementById('timer').textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    // Shuffles an array (Fisher-Yates algorithm)
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]]; // Swap elements
+        }
+        return array;
+    }
+
+    // Displays a custom modal message using innerHTML and replacing \n with <br>
+    function showMessage(title, message) {
+        document.getElementById('modalTitle').textContent = title;
+        
+        // Replace \n with <br> and use innerHTML to ensure line breaks are displayed correctly
+        // I also replace '---' with an actual <hr> for visual separation.
+        const formattedMessage = message.replace(/\n/g, '<br>').replace(/---/g, '<hr>');
+
+        document.getElementById('modalMessage').innerHTML = formattedMessage; 
+
+        // Clear previous buttons from the modal content if they are not the default 'Close' button
+        const modalContentDiv = document.getElementById('customModal').querySelector('.modal-content');
+        let existingButtons = modalContentDiv.querySelectorAll('button');
+        existingButtons.forEach(button => {
+            // Keep only the 'Close' button for regular messages, remove confirm/cancel buttons
+            if (button.textContent !== 'Close') {
+                button.remove();
+            }
+        });
+        // Re-add the default 'Close' button if it was removed or isn't there
+        if (!modalContentDiv.querySelector('button[onclick="closeModal()"]')) {
+            const closeButton = document.createElement('button');
+            closeButton.textContent = 'Close';
+            closeButton.className = 'px-6 py-3 bg-blue-500 text-white font-semibold rounded-lg shadow-md transition-all duration-300 ease-in-out hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-300 text-lg';
+            closeButton.onclick = closeModal;
+            modalContentDiv.appendChild(closeButton);
+        }
+        document.getElementById('customModal').classList.remove('hidden'); // Show the modal
+    }
+
+    // Closes the custom modal message
+    function closeModal() {
+        document.getElementById('customModal').classList.add('hidden'); // Hide the modal
+    }
+
+    // Resets the quiz to its initial state
+    function resetQuiz() {
+        // Modify modal to include confirmation buttons for reset
+        const modalMessageDiv = document.getElementById('modalMessage');
+        // Use innerHTML for reset confirmation message
+        modalMessageDiv.innerHTML = 'Are you sure you want to reset the quiz? Your current progress will be lost.';
+                                     
+        const modalContentDiv = document.getElementById('customModal').querySelector('.modal-content');
+        
+        // Remove existing buttons
+        Array.from(modalContentDiv.querySelectorAll('button')).forEach(btn => btn.remove());
+
+        // Add confirm and cancel buttons for the reset action
+        const confirmButton = document.createElement('button');
+        confirmButton.textContent = 'Yes, Reset';
+        confirmButton.className = 'px-6 py-3 bg-red-500 text-white font-semibold rounded-lg shadow-md transition-all duration-300 ease-in-out hover:bg-red-600 focus:outline-none focus:ring-4 focus:ring-red-300 text-lg mr-2';
+        confirmButton.onclick = () => {
+            clearInterval(timerInterval); // Stop timer
+            initQuiz(); // Re-initialize everything
+            closeModal(); // Close the confirmation modal
+        };
+
+        const cancelButton = document.createElement('button');
+        cancelButton.textContent = 'Cancel';
+        cancelButton.className = 'px-6 py-3 bg-gray-300 text-gray-700 font-semibold rounded-lg shadow-md transition-all duration-300 ease-in-out hover:bg-gray-400 focus:outline-none focus:ring-4 focus:ring-gray-200 text-lg';
+        cancelButton.onclick = closeModal;
+
+        modalContentDiv.appendChild(confirmButton);
+        modalContentDiv.appendChild(cancelButton);
+        document.getElementById('modalTitle').textContent = 'Confirm Reset';
+        document.getElementById('customModal').classList.remove('hidden');
+    }
+
+    // Initialize quiz when the window loads
+    window.onload = initQuiz;
+</script>
+</body>
+</html>
