@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>句子随机抽取</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background-color: #f4f6f9;
+            color: #334155;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.05);
+            padding: 48px 36px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            font-size: 15px;
+            color: #64748b;
+            margin-bottom: 36px;
+        }
+
+        .draw-btn {
+            background-color: #3b82f6;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 16px 48px;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        .draw-btn:hover {
+            background-color: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+        }
+
+        .draw-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(59, 130, 246, 0.2);
+        }
+
+        .result-box {
+            min-height: 180px;
+            background-color: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 14px;
+            padding: 36px 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .result-box.active {
+            border-style: solid;
+            border-color: #93c5fd;
+            background-color: #eff6ff;
+        }
+
+        .sentence-text {
+            font-size: 28px;
+            line-height: 1.6;
+            color: #0f172a;
+            font-weight: 500;
+            word-break: break-word;
+            opacity: 1;
+            transition: opacity 0.2s ease;
+        }
+
+        .placeholder-text {
+            font-size: 18px;
+            color: #94a3b8;
+        }
+
+        .meta-info {
+            margin-top: 20px;
+            font-size: 13px;
+            color: #64748b;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>句子随机抽取</h1>
+
+        <button class="draw-btn" id="drawBtn" onclick="drawSentence()">抽 取</button>
+
+        <div class="result-box" id="resultBox">
+            <div class="sentence-text placeholder-text" id="sentenceDisplay">点击上方按钮开始抽取</div>
+        </div>
+
+        <div class="meta-info" id="metaInfo"></div>
+    </div>
+
+    <script>
+        // 题库数组：共29句（已全部补全）
+        const sentences = [
+            "购物中心在推动当地经济增长方面发挥着重要作用。",
+            "商业活动为当地人提供了更多的就业机会。",
+            "现在，人们习惯于长时间待在家里。",
+            "缺乏户外活动会导致许多健康问题。",
+            "应该鼓励年轻人去户外参加体育活动。",
+            "社会技能的教学与孩子们在数学和读写能力方面的发展同样至关重要。",
+            "教授孩子们良好的行为应该从小开始。",
+            "在家上学一度引发了教育专家的一些争论。",
+            "间隔年在北美和欧洲的高中毕业生中已经盛行了几十年。",
+            "有些针对年轻人的教育类电视节目确实为他们提供了精神食粮。",
+            "教育是培养国家劳动力的能力和本领的最佳途径。",
+            "对于一些人来说，极限冒险是缓解日常工作和生活压力的有效方法。",
+            "由不良饮食和缺乏锻炼造成的肥胖症在许多国家已成为人们日益关注的问题。",
+            "大多数人每天的大部分工作时间都坐在屏幕前，几乎没有时间锻炼。",
+            "如果父母不想对孩子的饮食行为产生不良影响，他们就必须改变自己的习惯。",
+            "对于孩子们来说，学校的体育课和更为健康的食谱是一个切实可行的减肥方案。",
+            "竞技体育的根本目的是为运动员提供一个可以相互竞争并证明自己体育实力的平台。",
+            "广告增强了在产品领域占主导地位的公司的力量。",
+            "在所有平面媒体都面临前所未有的挑战之际，许多出版刊物已经赶去“拥抱”社交网络技术了。",
+            "电视节目使孩子们了解世界上不同的国家和不同的文化。",
+            "一个成功的教育项目可以激励孩子们勇敢地尝试一些新事物。",
+            "看电视可能会减少学生发展个人兴趣和学习的时间。",
+            "一直盯着电脑屏幕使他无暇与周围的人交流。",
+            "长时间盯着电脑或者手机以及近距离看电视可能会使你的视力下降。",
+            "技术巨头收集和处理客户数据，以改善客户体验。",
+            "由于没有对互联网使用的有效限制，数以百万计的年轻人成了犯罪分子的潜在目标。",
+            "在信息爆炸的时代，能整理大量信息并从中找出所需信息，这本身就是财富。",
+            "这些先进的技术工具帮助我们消除了有效沟通中的距离障碍。",
+            "科技创新是推动经济发展和社会进步的重要力量。"
+        ];
+
+        let drawCount = 0;
+
+        // 初始化显示题库总数
+        document.getElementById('total-count').textContent = sentences.length;
+
+        function drawSentence() {
+            const display = document.getElementById('sentenceDisplay');
+            const box = document.getElementById('resultBox');
+            const meta = document.getElementById('metaInfo');
+
+            // 随机获取索引（允许重复）
+            const randomIndex = Math.floor(Math.random() * sentences.length);
+            const selectedSentence = sentences[randomIndex];
+
+            drawCount++;
+
+            // 简单的淡入过渡效果
+            display.style.opacity = 0;
+
+            setTimeout(() => {
+                display.textContent = selectedSentence;
+                display.classList.remove('placeholder-text');
+                box.classList.add('active');
+                display.style.opacity = 1;
+            }, 120);
+        }
+    </script>
+
+</body>
+</html>
