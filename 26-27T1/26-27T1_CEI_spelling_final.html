@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>单词拼写随机抽取（每次 5 题）</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background-color: #f4f6f9;
+            color: #334155;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 860px;
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.05);
+            padding: 40px 32px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            font-size: 15px;
+            color: #64748b;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+
+        .draw-btn {
+            background-color: #3b82f6;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 14px 44px;
+            font-size: 19px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+            letter-spacing: 2px;
+        }
+
+        .draw-btn:hover {
+            background-color: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+        }
+
+        .draw-btn:active {
+            transform: translateY(0);
+        }
+
+        .reset-btn {
+            background-color: #f8fafc;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 14px 20px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .reset-btn:hover {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .result-panel {
+            background-color: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 14px;
+            padding: 24px;
+            min-height: 260px;
+            transition: all 0.25s ease;
+        }
+
+        .result-panel.active {
+            border-style: solid;
+            border-color: #93c5fd;
+            background-color: #eff6ff;
+        }
+
+        .placeholder {
+            height: 212px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 18px;
+        }
+
+        .cards {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 10px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+
+        .card-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .badge {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            background-color: #dbeafe;
+            color: #1d4ed8;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .meaning {
+            font-size: 19px;
+            font-weight: 500;
+            color: #0f172a;
+        }
+
+        .clue {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 19px;
+            font-weight: 600;
+            color: #1e40af;
+            text-align: right;
+            word-break: break-word;
+        }
+
+        .meta {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            min-height: 20px;
+        }
+
+        @media (max-width: 640px) {
+            .card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .clue {
+                text-align: left;
+                padding-left: 42px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>单词拼写随机抽取</h1>
+        </div>
+
+        <div class="controls">
+            <button class="draw-btn" id="drawBtn" onclick="drawFive()">抽取 5 个</button>
+            <button class="reset-btn" onclick="resetCounter()">重置次数</button>
+        </div>
+
+        <div class="result-panel" id="resultPanel">
+            <div class="placeholder" id="placeholder">点击上方“抽取 5 个”开始</div>
+            <div class="cards" id="cardsContainer" style="display: none;"></div>
+        </div>
+
+        <div class="meta" id="metaInfo"></div>
+    </div>
+
+    <script>
+        const vocabList = [
+            { meaning: "追求 n.", clue: "p_________" },
+            { meaning: "习惯于", clue: "be a______ to" },
+            { meaning: "顶点 n.", clue: "pe_______" },
+            { meaning: "个人成就", clue: "personal f________" },
+            { meaning: "初级的 adj.", clue: "el________" },
+            { meaning: "满足需求", clue: "c_______ for" },
+            { meaning: "实现", clue: "f________" },
+            { meaning: "过量摄入", clue: "ex________ intake" },
+            { meaning: "迷恋 n.", clue: "ob________" },
+            { meaning: "谋生", clue: "make a l_______" },
+            { meaning: "学术的 adj.", clue: "ac________" },
+            { meaning: "培养，滋养 v.", clue: "no________" },
+            { meaning: "抑郁 n.", clue: "de__________" },
+            { meaning: "属性 n.", clue: "at_________" },
+            { meaning: "沉迷于", clue: "be ob_______ with" },
+            { meaning: "志愿工作", clue: "v________ work" },
+            { meaning: "中等的 adj.", clue: "mo_______" },
+            { meaning: "互相信任", clue: "m______ t_______" },
+            { meaning: "参加", clue: "p___________" },
+            { meaning: "由……引发的……", clue: "tr________ by" },
+            { meaning: "熟练掌握", clue: "hava a good co______ of" },
+            { meaning: "发起运动 v.", clue: "ca_________" },
+            { meaning: "完成", clue: "a__________" },
+            { meaning: "损害 v.", clue: "im_________" },
+            { meaning: "能力 n.", clue: "com________" },
+            { meaning: "危及 v.", clue: "en_______" },
+            { meaning: "依靠，求助于", clue: "fall b_____ on" },
+            { meaning: "过敏症 n.", clue: "al_______" },
+            { meaning: "协调，和睦 adj.", clue: "h________" },
+            { meaning: "争论 n.", clue: "con__________" },
+            { meaning: "学习表现", clue: "academic pe_______" },
+            { meaning: "有读写能力的 adj.", clue: "li________" },
+            { meaning: "伦理 n.", clue: "e______" },
+            { meaning: "花费 n.", clue: "e__________" },
+            { meaning: "消耗 v.", clue: "c________" },
+            { meaning: "首要的，初等的 adj.", clue: "p______" },
+            { meaning: "竞争 v.", clue: "co_________" },
+            { meaning: "追求 v.", clue: "p_________" },
+            { meaning: "空闲", clue: "l__________" },
+            { meaning: "智力发展", clue: "m______ health" },
+            { meaning: "肥胖和超重", clue: "ob______ and overweight" },
+            { meaning: "情感纽带", clue: "e_______ b______" },
+            { meaning: "达到平衡", clue: "s______ a balance" },
+            { meaning: "稳步上涨", clue: "rise st_____" },
+            { meaning: "使着迷 v.", clue: "ob________" },
+            { meaning: "优先权", clue: "p_________" },
+            { meaning: "参与 v.", clue: "en________" },
+            { meaning: "过度 n.", clue: "e_______" },
+            { meaning: "久坐不动", clue: "a se_________ lifestyle" },
+            { meaning: "新鲜食材", clue: "fresh in__________" },
+            { meaning: "日常事物", clue: "daily r_______" },
+            { meaning: "公共设施", clue: "public f________" },
+            { meaning: "消耗 n.", clue: "c_________" },
+            { meaning: "过敏的 adj.", clue: "al________" },
+            { meaning: "义务", clue: "o__________" },
+            { meaning: "监督管理 v.", clue: "su_______" },
+            { meaning: "免疫力 n.", clue: "im__________" },
+            { meaning: "拥抱 v.", clue: "em______" },
+            { meaning: "活力 n.", clue: "vi_______" },
+            { meaning: "评论 v.", clue: "co______" },
+            { meaning: "批评 v.", clue: "cr______" },
+            { meaning: "准确的 adj.", clue: "ac______" },
+            { meaning: "繁荣 v.", clue: "th______" },
+            { meaning: "名人 n.", clue: "ce______" },
+            { meaning: "新闻报道 n.", clue: "co______" },
+            { meaning: "暴力的 adj.", clue: "vi______" },
+            { meaning: "暴力 n.", clue: "vi______" },
+            { meaning: "广告 n.", clue: "adv______" },
+            { meaning: "控制 v.", clue: "do______" },
+            { meaning: "控制 n.", clue: "do______" },
+            { meaning: "主导的 adj. ", clue: "do______" },
+            { meaning: "创新 v.", clue: "in______" },
+            { meaning: "创新 n.", clue: "in______" },
+            { meaning: "可信的 adj.", clue: "de______" },
+            { meaning: "盛行 v.", clue: "pr______" },
+            { meaning: "普遍的 adj.", clue: "pr______" },
+            { meaning: "使快乐 v.", clue: "en______" },
+            { meaning: "娱乐 n.", clue: "en______" },
+            { meaning: "通知 v.", clue: "in______" },
+            { meaning: "时事", clue: "cu______ af______" },
+            { meaning: "误导 v.", clue: "mi______" },
+            { meaning: "揭露问题", clue: "di______ problems" },
+            { meaning: "品牌忠诚度", clue: "br______ lo______" },
+            { meaning: "监督和指导", clue: "su______ and gu______" },
+            { meaning: "虚拟世界", clue: "vi______ world" },
+            { meaning: "产生影响", clue: "ex______ impact on" },
+            { meaning: "越来越大的 adj.", clue: "gr______" },
+            { meaning: "使分心 v.", clue: "di______" },
+            { meaning: "自动的 adj.", clue: "au______" },
+            { meaning: "自动化 n.", clue: "au______" },
+            { meaning: "申请 v.", clue: "ap______" },
+            { meaning: "申请 n.", clue: "ap______" },
+            { meaning: "尖端技术", clue: "cu______ technology" },
+            { meaning: "信息爆炸", clue: "information ex______" },
+            { meaning: "侵犯隐私", clue: "in______ pr______" },
+            { meaning: "文化水平", clue: "li______ level" },
+            { meaning: "热门话题", clue: "he______ topic" },
+            { meaning: "减轻压力", clue: "re______ pressure" },
+            { meaning: "省钱的 adj.", clue: "ec______" }
+        ];
+
+        const DRAW_SIZE = 5;
+        let roundCount = 0;
+
+        document.getElementById("totalCount").textContent = vocabList.length;
+
+        function sampleWithoutReplacement(arr, count) {
+            const indices = arr.map((_, i) => i);
+            for (let i = indices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indices[i], indices[j]] = [indices[j], indices[i]];
+            }
+            return indices.slice(0, Math.min(count, arr.length)).map(idx => ({
+                index: idx,
+                item: arr[idx]
+            }));
+        }
+
+        function drawFive() {
+            const picked = sampleWithoutReplacement(vocabList, DRAW_SIZE);
+            roundCount++;
+
+            const panel = document.getElementById("resultPanel");
+            const placeholder = document.getElementById("placeholder");
+            const container = document.getElementById("cardsContainer");
+            const meta = document.getElementById("metaInfo");
+
+            placeholder.style.display = "none";
+            container.style.display = "flex";
+            panel.classList.add("active");
+
+            container.innerHTML = picked.map((entry, i) => `
+                <div class="card">
+                    <div class="card-left">
+                        <span class="badge">${i + 1}</span>
+                        <span class="meaning">${escapeHtml(entry.item.meaning)}</span>
+                    </div>
+                    <span class="clue">${escapeHtml(entry.item.clue)}</span>
+                </div>
+            `).join("");
+
+            const ids = picked.map(e => `#${e.index + 1}`).join("、");
+        }
+
+        function resetCounter() {
+            roundCount = 0;
+            document.getElementById("metaInfo").textContent = "计数已重置";
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+    </script>
+</body>
+</html>
